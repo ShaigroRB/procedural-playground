@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Given a seed, always return a deterministic series of number -->
+    <script src="libs/seedrandom.js"></script>
+    <script src="libs/pixi.min.js"></script>
+    <title>Grass tiles generator</title>
+    <link
+      href="https://fonts.googleapis.com/css?family=Press+Start+2P"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="css/nes.min.css" />
+    <style>
+      body {
+        margin: 1rem;
+      }
+
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        grid-template-rows: repeat(1, 1fr);
+        gap: 8px;
+      }
+
+      .grasstiles {
+        grid-column: span 2 / span 2;
+      }
+
+      .options {
+        grid-column-start: 3;
+      }
+    </style>
+  </head>
+
+  <body class="nes-text">
+    <h1>Grass tiles generator</h1>
+
+    <div class="grid">
+      <div class="grasstiles nes-container is-rounded">
+        <h2>Grass tiles</h2>
+
+        <div id="grassapp"></div>
+      </div>
+
+      <div class="options nes-container is-rounded">
+        <h2>Options</h2>
+      </div>
+    </div>
+
+    <script src="./script.js"></script>
+  </body>
+</html>
