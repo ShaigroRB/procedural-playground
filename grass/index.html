@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <!-- Given a seed, always return a deterministic series of number -->
     <script src="libs/seedrandom.js"></script>
-    <script src="libs/pixi.min.js"></script>
+    <script src="libs/konva.js"></script>
     <title>Grass tiles generator</title>
     <link
       href="https://fonts.googleapis.com/css?family=Press+Start+2P"
@@ -38,14 +38,20 @@
     <h1>Grass tiles generator</h1>
 
     <div class="grid">
-      <div class="grasstiles nes-container is-rounded">
-        <h2>Grass tiles</h2>
+      <div class="grasstiles nes-container is-rounded with-title">
+        <h2 class="title">Grass tiles</h2>
+        <div class="nes-field">
+          <label for="seed_field">Seed</label>
+          <input type="text" id="seed_field" class="nes-input" />
+        </div>
 
         <div id="grassapp"></div>
+
+        <div id="grassappzoomed"></div>
       </div>
 
-      <div class="options nes-container is-rounded">
-        <h2>Options</h2>
+      <div class="options nes-container is-rounded with-title">
+        <h2 class="title">Options</h2>
       </div>
     </div>
 
