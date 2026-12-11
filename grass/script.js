@@ -304,6 +304,7 @@ async function newGrassTile() {
     .map(() => Array(TILE).fill(0));
   const MAX_CHECKS = 2_000;
   let maxCheckAllowed = MAX_CHECKS;
+  let maxLightBlades = 5;
 
   do {
     /** skip both first & last row/column to:
@@ -338,13 +339,21 @@ async function newGrassTile() {
       continue;
     }
 
+    // check if blade should be lighter
+    // possible option
+    const isLighter = maxLightBlades > 0 && getNextNumber(genSeed, 0, 100) > 80;
+    if (maxLightBlades > 0 && isLighter) {
+      maxLightBlades--;
+    }
+
     for (let row = y; row < y + blade.height; row++) {
       for (let col = x; col < x + blade.width; col++) {
         const pixel = blade.data[row - y][col - x];
         cell[row][col] = pixel;
 
         if (pixel === 1) {
-          createRectangle(grassCtx, col, row, 1, 1, GRASS_PALETTE[1]);
+          const color = isLighter ? GRASS_PALETTE[2] : GRASS_PALETTE[1];
+          createRectangle(grassCtx, col, row, 1, 1, color);
         }
       }
     }
