@@ -1,22 +1,23 @@
 /**
  * Random things I thought of but I can't do right now:
  * - skip the first row and column of pixels to avoid grass blades touching one another when tileset
+ * - might as well skip the last row and column of pixels to keep it simple and not having to think about it when checking for surrounding blades
  */
 
 const seedfield = document.getElementById("seed_field");
 const grassapp = document.getElementById("grassapp");
 const grassappzoomed = document.getElementById("grassappzoomed");
 
-const genSeed = new Math.seedrandom(new Date().getTime());
 let seed = pseudoRandomSeed(10);
+const genSeed = new Math.seedrandom(seed);
 
 //#region Canvases
 const grassCanvas = document.createElement("canvas");
 grassCanvas.width = 16;
 grassCanvas.height = 16;
 const previewCanvas = document.createElement("canvas");
-previewCanvas.width = 64;
-previewCanvas.height = 64;
+previewCanvas.width = 256;
+previewCanvas.height = 256;
 grassapp.appendChild(grassCanvas);
 grassappzoomed.appendChild(previewCanvas);
 
@@ -28,6 +29,13 @@ previewCtx.imageSmoothingEnabled = false;
 
 // order is ground, main grass, lighter grass
 const GRASS_PALETTE = ["#1e6f50", "#33984b", "#5ac54f"];
+const DEBUG_PALETTE = {
+  top: "blue",
+  bottom: "black",
+  left: "white",
+  right: "purple",
+  cell: "red",
+};
 
 const FLOWER_PALETTES = [];
 
@@ -147,15 +155,19 @@ function pseudoRandomSeed(length) {
 
 //#endregion
 
-//#region PIXI stuff: drawing, shape creation, scaling, ...
-function createRectangle(ctx, x, y, w, h, color) {
+//#region Canvas drawing, shape creation, scaling, ...
+function createRectangle(ctx, x, y, w, h, color, opacity = 1) {
   ctx.save();
   ctx.fillStyle = color;
+  ctx.globalAlpha = opacity;
   ctx.fillRect(x, y, w, h);
   ctx.restore();
 }
 
-//#endregion
+function clearCanvas() {
+  grassCtx.clearRect(0, 0, grassCanvas.width, grassCanvas.height);
+  previewCtx.clearRect(0, 0, previewCanvas.width, previewCanvas.height);
+}
 
 function updatePreview() {
   previewCtx.drawImage(
@@ -171,9 +183,62 @@ function updatePreview() {
   );
 }
 
+//#endregion
+
 function initGrass() {
   updateSeedfield();
 
+  newGrassTile();
+}
+
+const colorCheck = async (x, y) => {
+  createRectangle(grassCtx, x, y, 1, 1, "red");
+  updatePreview();
+
+  // frameDelay(100);
+
+  createRectangle(grassCtx, x, y, 1, 1, GRASS_PALETTE[0]);
+  updatePreview();
+};
+
+/**
+ * Check for any grass (1) around the blade and where the blade would be placed.
+ * Origin is top left (cell[0][0]).
+ * @param {number[][]} cell
+ * @param {GrassBlade} blade
+ * @param {number} x
+ * @param {number} y
+ */
+function isGrassAroundCoordinates(cell, blade, x, y) {
+  /** cells around include corner pixels,
+   *
+   * corner pixels are represented by '2':
+   * 2###2
+   * #000#
+   * 2###2
+   */
+
+  for (let row = y - 1; row <= y + blade.height; row++) {
+    for (let col = x - 1; col <= x + blade.width; col++) {
+      if (cell[row][col] !== 0) {
+        return false;
+      }
+    }
+  }
+
+  return true;
+}
+
+/**
+ * Algorithm explanation:
+ * 1. get random coordinates
+ * 2. get random grass blade
+ * 3. check around the grass blade if there are any pixel occupied (part of another grass blade)
+ * 4. if yes, then back to 1 (or 2, to be determined). If 1. to 4. happens 10 times in a row without placing a glass blade, stop there.
+ * 5. if no, then place the glass blade.
+ */
+async function newGrassTile() {
+  // background color
   createRectangle(
     grassCtx,
     0,
@@ -183,11 +248,114 @@ function initGrass() {
     GRASS_PALETTE[0],
   );
 
+  const cell = Array(16)
+    .fill()
+    .map(() => Array(16).fill(0));
+  const MAX_CHECKS = 2_000;
+  let maxCheckAllowed = MAX_CHECKS;
+
+  const alreadyCheckedX = {};
+  const alreadyCheckedY = {};
+  let cx = 0;
+  let cy = 0;
+
+  do {
+    /** skip both first & last row/column to:
+     * - avoid blades touching one another when tileset
+     * - annoying check for border when checking for grass (not that difficult but let's keep it simple for now)
+     */
+    /** @type {GrassBlade} */
+    // const blade = GRASS_BLADES[1];
+    const blade =
+      GRASS_BLADES[getNextNumber(genSeed, 0, GRASS_BLADES.length - 1)];
+    // using blade.width & .height to avoid overflowing in cases of long blades
+    const x = getNextNumber(genSeed, 1, 16 - blade.width);
+    const y = getNextNumber(genSeed, 1, 16 - blade.height);
+
+    // console.log({ x, y });
+
+    // if (cx + cy >= 256) {
+    //   break;
+    // }
+    // if (alreadyCheckedX[x] && alreadyCheckedY[y]) {
+    //   continue;
+    // } else {
+    //   if (alreadyCheckedX[x] !== true) {
+    //     alreadyCheckedX[x] = true;
+    //     cx++;
+    //   }
+    //   if (alreadyCheckedY[y] !== true) {
+    //     alreadyCheckedY[y] = true;
+    //     cy++;
+    //   }
+    // }
+
+    if (!isGrassAroundCoordinates(cell, blade, x, y)) {
+      // displayCell(cell);
+
+      // for (let row = y; row < y + blade.height; row++) {
+      //   for (let col = x; col < x + blade.width; col++) {
+      //     const pixel = blade.data[row - y][col - x];
+      //     cell[row][col] = pixel;
+
+      //     if (pixel === 1) {
+      //       createRectangle(grassCtx, col, row, 1, 1, DEBUG_PALETTE.cell, 0.3);
+      //     }
+      //   }
+      // }
+
+      maxCheckAllowed--;
+      continue;
+    }
+
+    for (let row = y; row < y + blade.height; row++) {
+      for (let col = x; col < x + blade.width; col++) {
+        const pixel = blade.data[row - y][col - x];
+        cell[row][col] = pixel;
+
+        if (pixel === 1) {
+          createRectangle(grassCtx, col, row, 1, 1, GRASS_PALETTE[1]);
+        }
+      }
+    }
+
+    maxCheckAllowed = MAX_CHECKS;
+  } while (maxCheckAllowed > 0);
+
   updatePreview();
+  // displayCell(cell);
 }
 
-initGrass();
+//#region Utils
+function displayCell(cell) {
+  console.clear();
+  console.log(cell.map((row) => row.join(" ")).join("\n"));
+}
+
+let lastYield = performance.now();
+/** Used to debug the drawing on the canvas */
+async function frameDelay(budgetMs = 12) {
+  if (performance.now() - lastYield < budgetMs) {
+    return;
+  }
+  // let the browser paint
+  await new Promise(requestAnimationFrame);
+  lastYield = performance.now();
+}
+//#endregion
+
+// initGrass();
 
 seedfield.addEventListener("input", (ev) => {
   updateSeed(ev.target.value);
+  clearCanvas();
+
+  newGrassTile();
+});
+
+document.getElementById("newseed-btn").addEventListener("click", () => {
+  seed = pseudoRandomSeed(10);
+  updateSeedfield();
+  clearCanvas();
+  newGrassTile();
 });
