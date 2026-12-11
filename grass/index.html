@@ -40,14 +40,30 @@
     <div class="grid">
       <div class="grasstiles nes-container is-rounded with-title">
         <h2 class="title">Grass tiles</h2>
-        <div class="nes-field">
+        <div class="nes-field" hidden>
           <label for="seed_field">Seed</label>
           <input type="text" id="seed_field" class="nes-input" />
         </div>
+        <button id="newseed-btn" type="button" class="nes-btn is-primary">
+          New
+        </button>
 
-        <div id="grassapp"></div>
+        <div class="nes-container is-rounded with-title">
+          <h3 class="title">16x16 px</h3>
+          <div id="grassapp"></div>
+          <div id="tileset"></div>
+        </div>
 
-        <div id="grassappzoomed"></div>
+        <div class="nes-container is-rounded with-title">
+          <h3 class="title">Previews</h3>
+          <div id="grassappzoomed">
+            <p class="nes-text is-primary">x4</p>
+          </div>
+
+          <div id="tilesetzoomed">
+            <p class="nes-text is-primary">tileset x4</p>
+          </div>
+        </div>
       </div>
 
       <div class="options nes-container is-rounded with-title">

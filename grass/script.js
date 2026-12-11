@@ -4,27 +4,46 @@
  * - might as well skip the last row and column of pixels to keep it simple and not having to think about it when checking for surrounding blades
  */
 
+const TILE = 16;
+const TILESET = 4;
+const PREVIEW_SCALING = 4;
+
 const seedfield = document.getElementById("seed_field");
 const grassapp = document.getElementById("grassapp");
 const grassappzoomed = document.getElementById("grassappzoomed");
+const tileset = document.getElementById("tileset");
+const tilesetzoomed = document.getElementById("tilesetzoomed");
 
 let seed = pseudoRandomSeed(10);
 const genSeed = new Math.seedrandom(seed);
 
 //#region Canvases
 const grassCanvas = document.createElement("canvas");
-grassCanvas.width = 16;
-grassCanvas.height = 16;
+grassCanvas.width = TILE;
+grassCanvas.height = TILE;
 const previewCanvas = document.createElement("canvas");
-previewCanvas.width = 256;
-previewCanvas.height = 256;
+previewCanvas.width = TILE * PREVIEW_SCALING;
+previewCanvas.height = TILE * PREVIEW_SCALING;
+const tilesetCanvas = document.createElement("canvas");
+tilesetCanvas.width = TILE * TILESET;
+tilesetCanvas.height = TILE * TILESET;
+const tilesetPreviewCanvas = document.createElement("canvas");
+tilesetPreviewCanvas.width = TILE * TILESET * PREVIEW_SCALING;
+tilesetPreviewCanvas.height = TILE * TILESET * PREVIEW_SCALING;
+
 grassapp.appendChild(grassCanvas);
 grassappzoomed.appendChild(previewCanvas);
+tileset.appendChild(tilesetCanvas);
+tilesetzoomed.appendChild(tilesetPreviewCanvas);
 
 const grassCtx = grassCanvas.getContext("2d");
 grassCtx.imageSmoothingEnabled = false;
 const previewCtx = previewCanvas.getContext("2d");
 previewCtx.imageSmoothingEnabled = false;
+const tilesetCtx = tilesetCanvas.getContext("2d");
+tilesetCtx.imageSmoothingEnabled = false;
+const tilesetPreviewCtx = tilesetPreviewCanvas.getContext("2d");
+tilesetPreviewCtx.imageSmoothingEnabled = false;
 //#endregion
 
 // order is ground, main grass, lighter grass
@@ -183,6 +202,38 @@ function updatePreview() {
   );
 }
 
+function updateTileset() {
+  for (let tileX = 0; tileX < 8; tileX++) {
+    for (let tileY = 0; tileY < 8; tileY++) {
+      tilesetCtx.drawImage(
+        grassCanvas,
+        0,
+        0,
+        grassCanvas.width,
+        grassCanvas.height,
+        tileX * TILE,
+        tileY * TILE,
+        grassCanvas.width,
+        grassCanvas.height,
+      );
+    }
+  }
+}
+
+function updateTilesetPreview() {
+  tilesetPreviewCtx.drawImage(
+    tilesetCanvas,
+    0,
+    0,
+    tilesetCanvas.width,
+    tilesetCanvas.height,
+    0,
+    0,
+    tilesetPreviewCanvas.width,
+    tilesetPreviewCanvas.height,
+  );
+}
+
 //#endregion
 
 function initGrass() {
@@ -248,16 +299,11 @@ async function newGrassTile() {
     GRASS_PALETTE[0],
   );
 
-  const cell = Array(16)
+  const cell = Array(TILE)
     .fill()
-    .map(() => Array(16).fill(0));
+    .map(() => Array(TILE).fill(0));
   const MAX_CHECKS = 2_000;
   let maxCheckAllowed = MAX_CHECKS;
-
-  const alreadyCheckedX = {};
-  const alreadyCheckedY = {};
-  let cx = 0;
-  let cy = 0;
 
   do {
     /** skip both first & last row/column to:
@@ -269,26 +315,10 @@ async function newGrassTile() {
     const blade =
       GRASS_BLADES[getNextNumber(genSeed, 0, GRASS_BLADES.length - 1)];
     // using blade.width & .height to avoid overflowing in cases of long blades
-    const x = getNextNumber(genSeed, 1, 16 - blade.width);
-    const y = getNextNumber(genSeed, 1, 16 - blade.height);
+    const x = getNextNumber(genSeed, 1, TILE - blade.width);
+    const y = getNextNumber(genSeed, 1, TILE - blade.height);
 
     // console.log({ x, y });
-
-    // if (cx + cy >= 256) {
-    //   break;
-    // }
-    // if (alreadyCheckedX[x] && alreadyCheckedY[y]) {
-    //   continue;
-    // } else {
-    //   if (alreadyCheckedX[x] !== true) {
-    //     alreadyCheckedX[x] = true;
-    //     cx++;
-    //   }
-    //   if (alreadyCheckedY[y] !== true) {
-    //     alreadyCheckedY[y] = true;
-    //     cy++;
-    //   }
-    // }
 
     if (!isGrassAroundCoordinates(cell, blade, x, y)) {
       // displayCell(cell);
@@ -358,4 +388,6 @@ document.getElementById("newseed-btn").addEventListener("click", () => {
   updateSeedfield();
   clearCanvas();
   newGrassTile();
+  updateTileset();
+  updateTilesetPreview();
 });
